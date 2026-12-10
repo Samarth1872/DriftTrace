@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import summary_card, severity_badge, upload_panel %}
+
+{% block content %}
+{% set total = summary.total_issues if summary.total_issues > 0 else 1 %}
+{% set high_pct = ((summary.high_severity / total) * 100)|round(1) if summary.total_issues > 0 else 0 %}
+{% set med_pct = ((summary.medium_severity / total) * 100)|round(1) if summary.total_issues > 0 else 0 %}
+{% set low_pct = ((summary.low_severity / total) * 100)|round(1) if summary.total_issues > 0 else 0 %}
+
+<div class="view-panel">
+    <div class="summary-grid">
+        {{ summary_card("Projects Scanned", summary.projects_scanned, "Unique projects in SQLite", "blue", "stat-projects") }}
+        {{ summary_card("Issues Detected", summary.total_issues, "Across all recorded scans", "amber", "stat-issues") }}
+        {{ summary_card("High Severity Issues", summary.high_severity, "Outdated names, params & examples", "red", "stat-high") }}
+        {{ summary_card("Documentation Freshness", summary.avg_freshness ~ "%", "Average heuristic score (not a guarantee)", "green", "stat-freshness") }}
+    </div>
+
+    <div class="dashboard-split">
+        {{ upload_panel("dash") }}
+
+        <section class="panel severity-panel" aria-labelledby="severity-viz-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="severity-viz-title" class="panel-title">Issue Severity</h2>
+                    <p class="panel-subtitle">Distribution of detected code-to-doc drift</p>
+                </div>
+            </div>
+
+            <div class="severity-total">
+                <span id="sev-total-num" class="severity-total-num">{{ summary.total_issues }}</span>
+                <span id="sev-total-label" class="severity-total-label">Total issues across {{ summary.total_scans }} scan(s)</span>
+            </div>
+
+            <div class="severity-stacked-bar" role="img" aria-label="Severity distribution">
+                <div id="seg-high" class="bar-segment seg-high" style="width: {{ high_pct }}%;"></div>
+                <div id="seg-medium" class="bar-segment seg-medium" style="width: {{ med_pct }}%;"></div>
+                <div id="seg-low" class="bar-segment seg-low" style="width: {{ low_pct }}%;"></div>
+            </div>
+
+            <ul class="severity-breakdown">
+                <li class="severity-row">
+                    <div class="severity-row-label">
+                        <span class="dot dot-high"></span>
+                        <span>High Severity</span>
+                    </div>
+                    <div class="severity-bar-track">
+                        <div id="bar-high" class="severity-bar-fill fill-high" style="width: {{ high_pct }}%;"></div>
+                    </div>
+                    <span id="count-high" class="severity-count">{{ summary.high_severity }} <small>({{ high_pct|round|int }}%)</small></span>
+                </li>
+                <li class="severity-row">
+                    <div class="severity-row-label">
+                        <span class="dot dot-medium"></span>
+                        <span>Medium Severity</span>
+                    </div>
+                    <div class="severity-bar-track">
+                        <div id="bar-medium" class="severity-bar-fill fill-medium" style="width: {{ med_pct }}%;"></div>
+                    </div>
+                    <span id="count-medium" class="severity-count">{{ summary.medium_severity }} <small>({{ med_pct|round|int }}%)</small></span>
+                </li>
+                <li class="severity-row">
+                    <div class="severity-row-label">
+                        <span class="dot dot-low"></span>
+                        <span>Low Severity</span>
+                    </div>
+                    <div class="severity-bar-track">
+                        <div id="bar-low" class="severity-bar-fill fill-low" style="width: {{ low_pct }}%;"></div>
+                    </div>
+                    <span id="count-low" class="severity-count">{{ summary.low_severity }} <small>({{ low_pct|round|int }}%)</small></span>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <section class="panel table-panel" aria-labelledby="recent-scans-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="recent-scans-title" class="panel-title">Recent Scan History</h2>
+                <p class="panel-subtitle">Stored project scans from SQLite</p>
+            </div>
+            <div class="panel-actions">
+                <a href="{{ url_for('history.scan_history') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Project</th>
+                        <th>Files (Source / .md)</th>
+                        <th>Issues</th>
+                        <th>High Severity</th>
+                        <th>Freshness</th>
+                        <th>Scanned At</th>
+                        <th>Report</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-scans-tbody">
+                    {% if scans %}
+                        {% for scan in scans %}
+                        <tr>
+                            <td><strong>{{ scan.project_name }}</strong></td>
+                            <td>
+                                <code>{{ scan.total_source_files or scan.python_files_count }} src</code> /
+                                <code>{{ scan.markdown_files_count }} .md</code>
+                            </td>
+                            <td>{{ scan.total_issues }}</td>
+                            <td>
+                                {% if scan.high_severity > 0 %}
+                                    {{ severity_badge("High") }} <small>({{ scan.high_severity }})</small>
+                                {% elif scan.medium_severity > 0 %}
+                                    {{ severity_badge("Medium") }}
+                                {% else %}
+                                    {{ severity_badge("Low") }}
+                                {% endif %}
+                            </td>
+                            <td>{{ scan.freshness_score }}%</td>
+                            <td>{{ scan.scanned_at }}</td>
+                            <td><a href="{{ url_for('report.reports', scan_id=scan.id) }}" class="btn btn-secondary btn-sm">View Report</a></td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17 8 12 3 7 8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    <h3>No scans yet</h3>
+                                    <p>Upload a project ZIP above to run your first scan.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}

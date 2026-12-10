@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import severity_badge, language_badge, status_badge %}
+
+{% block content %}
+<div class="view-panel">
+    <section class="panel table-panel" aria-labelledby="scan-results-title">
+        {% if report %}
+        {% set scan = report.scan %}
+        <div class="panel-header">
+            <div>
+                <h2 id="scan-results-title" class="panel-title">Scan Results &ndash; {{ scan.project_name }}</h2>
+                <p class="panel-subtitle">Scan #{{ scan.id }} &bull; Scanned at {{ scan.scanned_at }}</p>
+            </div>
+            <div class="panel-actions">
+                <a href="{{ url_for('report.reports', scan_id=scan.id) }}" class="btn btn-primary btn-sm">Open Full Report</a>
+                <a href="{{ url_for('report.download_scan_report_pdf', scan_id=scan.id) }}" class="btn btn-secondary btn-sm">Export PDF</a>
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value">{{ scan.total_source_files or scan.python_files_count }}</span>
+                <span class="stat-label">Source Files</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ scan.markdown_files_count }}</span>
+                <span class="stat-label">Documentation Files</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ scan.total_issues }}</span>
+                <span class="stat-label">Total Issues</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ scan.freshness_score }}%</span>
+                <span class="stat-label">Doc Freshness</span>
+            </div>
+        </div>
+
+        <!-- Language Summary -->
+        {% if report.languages %}
+        <div class="language-summary-panel">
+            <h3 class="panel-title">Languages Analyzed</h3>
+            <div class="language-summary-grid">
+                {% for lang in report.languages %}
+                {% set lang_class = lang.language|lower|replace('+', 'p')|replace('#', 'sharp') %}
+                <div class="language-summary-item lang-{{ lang_class }}">
+                    <div class="language-summary-header">
+                        {{ language_badge(lang.language) }}
+                    </div>
+                    <div class="language-summary-stats">
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.file_count }}</span>
+                            <span class="lang-stat-label">Files</span>
+                        </div>
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.functions_found }}</span>
+                            <span class="lang-stat-label">Functions</span>
+                        </div>
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.classes_found }}</span>
+                            <span class="lang-stat-label">Classes</span>
+                        </div>
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.methods_found }}</span>
+                            <span class="lang-stat-label">Methods</span>
+                        </div>
+                        {% if lang.error_count > 0 %}
+                        <div class="lang-stat lang-error">
+                            <span class="lang-stat-value">{{ lang.error_count }}</span>
+                            <span class="lang-stat-label">Errors</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Issues Table -->
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Issue &amp; Description</th>
+                        <th>Function</th>
+                        <th>Language</th>
+                        <th>Severity</th>
+                        <th>Source File</th>
+                        <th>Doc File</th>
+                        <th>Evidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if report.issues %}
+                        {% for issue in report.issues %}
+                        {% set doc_file = issue.doc_file if issue.doc_file else ('No Markdown files found' if scan.markdown_files_count == 0 else '—') %}
+                        {% set source_lang = issue.source_language if issue.source_language else 'Python' %}
+                        {% set lang_class = source_lang|lower|replace('+', 'p')|replace('#', 'sharp') %}
+                        <tr class="issue-row lang-{{ lang_class }}">
+                            <td>
+                                <strong>{{ issue.title }}</strong><br />
+                                <small>{{ issue.description }}</small>
+                            </td>
+                            <td><code>{{ issue.function_name ~ '()' if issue.function_name else '—' }}</code></td>
+                            <td>{{ language_badge(source_lang) }}</td>
+                            <td>{{ severity_badge(issue.severity) }}</td>
+                            <td><code>{{ issue.source_file or '—' }}</code></td>
+                            <td><code>{{ doc_file }}</code></td>
+                            <td>
+                                <div><small><strong>Code:</strong> {{ issue.source_evidence }}</small></div>
+                                <div><small><strong>Docs:</strong> {{ issue.doc_evidence }}</small></div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                    </svg>
+                                    <h3>No issues detected</h3>
+                                    <p>No pattern-based inconsistencies were detected in this scan.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="panel-header">
+            <div>
+                <h2 id="scan-results-title" class="panel-title">Scan Results</h2>
+                <p class="panel-subtitle">No scan results available yet. Run a new scan to inspect findings.</p>
+            </div>
+            <a href="{{ url_for('scan.new_scan') }}" class="btn btn-primary btn-sm">Start New Scan</a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

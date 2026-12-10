@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import severity_badge, language_badge %}
+
+{% block content %}
+<div class="view-panel">
+    <section class="panel table-panel" aria-labelledby="reports-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="reports-title" class="panel-title">Consistency Scan Report</h2>
+                <p id="report-subtitle" class="panel-subtitle">
+                    {% if report %}
+                        Scan #{{ report.scan.id }} &bull; Scanned at {{ report.scan.scanned_at }}
+                    {% else %}
+                        Select any scan from Scan History or run a new scan to view its detailed report.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="panel-actions">
+                {% if scans %}
+                <select id="report-scan-selector" class="search-input" aria-label="Select a scan report" style="min-width: 280px;">
+                    {% for item in scans %}
+                    <option value="{{ item.id }}" {% if report and report.scan.id == item.id %}selected{% endif %}>
+                        #{{ item.id }} – {{ item.project_name }} ({{ item.freshness_score }}%)
+                    </option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+                <span id="report-freshness-badge" class="badge-outline" {% if not report %}hidden{% endif %}>
+                    {% if report %}Freshness: {{ report.scan.freshness_score }}%{% endif %}
+                </span>
+                <a id="download-txt-btn" class="btn btn-secondary btn-sm" href="{% if report %}{{ url_for('report.download_scan_report', scan_id=report.scan.id) }}{% else %}#{% endif %}" download {% if not report %}hidden{% endif %}>Export TXT</a>
+                <a id="download-pdf-btn" class="btn btn-primary btn-sm" href="{% if report %}{{ url_for('report.download_scan_report_pdf', scan_id=report.scan.id) }}{% else %}#{% endif %}" download {% if not report %}hidden{% endif %}>Export PDF</a>
+            </div>
+        </div>
+
+        <div id="report-meta-grid" class="report-meta-grid" {% if not report %}hidden{% endif %}>
+            <div class="report-stat">
+                <span class="report-stat-label">Project</span>
+                <strong id="rep-project" class="report-stat-value">{{ report.scan.project_name if report else '—' }}</strong>
+            </div>
+            <div class="report-stat">
+                <span class="report-stat-label">Analyzed Files</span>
+                <strong id="rep-files" class="report-stat-value">
+                    {% if report %}{{ report.scan.python_files_count }} .py / {{ report.scan.markdown_files_count }} .md{% else %}0 .py / 0 .md{% endif %}
+                </strong>
+            </div>
+            <div class="report-stat">
+                <span class="report-stat-label">Total Issues</span>
+                <strong id="rep-total" class="report-stat-value">{{ report.scan.total_issues if report else 0 }}</strong>
+            </div>
+            <div class="report-stat">
+                <span class="report-stat-label">By Severity (H / M / L)</span>
+                <strong id="rep-severity" class="report-stat-value">
+                    {% if report %}{{ report.scan.high_severity }} / {{ report.scan.medium_severity }} / {{ report.scan.low_severity }}{% else %}0 / 0 / 0{% endif %}
+                </strong>
+            </div>
+            <div class="report-stat">
+                <span class="report-stat-label">Doc Freshness</span>
+                <strong id="rep-freshness" class="report-stat-value">{{ report.scan.freshness_score ~ '%' if report else '0%' }}</strong>
+            </div>
+        </div>
+
+        <p id="report-disclaimer" class="upload-notice" {% if not report %}hidden{% endif %}>
+            Documentation Freshness is a heuristic score based on automated pattern checks and is not a guarantee of documentation correctness.
+        </p>
+
+        <!-- Language Summary -->
+        {% if report and report.languages %}
+        <div class="language-summary-panel">
+            <h3 class="panel-title">Languages Analyzed</h3>
+            <div class="language-summary-grid">
+                {% for lang in report.languages %}
+                {% set lang_class = lang.language|lower|replace('+', 'p')|replace('#', 'sharp') %}
+                <div class="language-summary-item lang-{{ lang_class }}">
+                    <div class="language-summary-header">
+                        {{ language_badge(lang.language) }}
+                    </div>
+                    <div class="language-summary-stats">
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.file_count }}</span>
+                            <span class="lang-stat-label">Files</span>
+                        </div>
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.functions_found }}</span>
+                            <span class="lang-stat-label">Functions</span>
+                        </div>
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.classes_found }}</span>
+                            <span class="lang-stat-label">Classes</span>
+                        </div>
+                        <div class="lang-stat">
+                            <span class="lang-stat-value">{{ lang.methods_found }}</span>
+                            <span class="lang-stat-label">Methods</span>
+                        </div>
+                        {% if lang.error_count > 0 %}
+                        <div class="lang-stat lang-error">
+                            <span class="lang-stat-value">{{ lang.error_count }}</span>
+                            <span class="lang-stat-label">Errors</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Issue &amp; Description</th>
+                        <th>Function</th>
+                        <th>Language</th>
+                        <th>Severity</th>
+                        <th>Source File</th>
+                        <th>Doc File</th>
+                        <th>Evidence</th>
+                    </tr>
+                </thead>
+                <tbody id="report-issues-tbody">
+                    {% if report %}
+                        {% if report.issues %}
+                            {% for issue in report.issues %}
+                            {% set doc_file = issue.doc_file if issue.doc_file else ('No Markdown files found' if report.scan.markdown_files_count == 0 else '—') %}
+                            {% set source_lang = issue.source_language if issue.source_language else 'Python' %}
+                            {% set lang_class = source_lang|lower|replace('+', 'p')|replace('#', 'sharp') %}
+                            <tr class="issue-row lang-{{ lang_class }}">
+                                <td>
+                                    <strong>{{ issue.title }}</strong><br />
+                                    <small>{{ issue.description }}</small>
+                                </td>
+                                <td><code>{{ issue.function_name ~ '()' if issue.function_name else '—' }}</code></td>
+                                <td>{{ language_badge(source_lang) }}</td>
+                                <td>{{ severity_badge(issue.severity) }}</td>
+                                <td><code>{{ issue.source_file or '—' }}</code></td>
+                                <td><code>{{ doc_file }}</code></td>
+                                <td>
+                                    <div><small><strong>Code:</strong> {{ issue.source_evidence }}</small></div>
+                                    <div><small><strong>Docs:</strong> {{ issue.doc_evidence }}</small></div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7">
+                                    <div class="empty-state">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                        </svg>
+                                        <h3>No issues detected</h3>
+                                        <p>No pattern-based inconsistencies were detected in this scan.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    </svg>
+                                    <h3>No report loaded</h3>
+                                    <p>Run a scan or select one from Scan History to view its detailed report.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

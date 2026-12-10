@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import severity_badge %}
+
+{% block content %}
+<div class="view-panel">
+    <section class="panel table-panel" aria-labelledby="all-scans-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="all-scans-title" class="panel-title">Scan History</h2>
+                <p class="panel-subtitle">All persisted scans stored in SQLite</p>
+            </div>
+            <div class="panel-actions">
+                <input id="history-search" class="search-input" type="search" placeholder="Filter projects..." aria-label="Filter scan history by project name" />
+                <button id="clear-all-history-btn" type="button" class="btn btn-danger btn-sm" {% if not scans %}disabled{% endif %}>
+                    Clear All History
+                </button>
+            </div>
+        </div>
+
+        <div id="history-feedback" class="history-feedback" hidden></div>
+
+        <div class="table-wrap">
+            <table class="data-table" id="history-table">
+                <thead>
+                    <tr>
+                        <th>Project</th>
+                        <th>Scan Date</th>
+                        <th>Languages</th>
+                        <th>Files Analysed</th>
+                        <th>Issues Found</th>
+                        <th>Scan Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="all-scans-tbody">
+                    {% if scans %}
+                        {% for scan in scans %}
+                        <tr>
+                            <td><strong>{{ scan.project_name }}</strong></td>
+                            <td>{{ scan.scanned_at }}</td>
+                            <td>
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                    {% if scan.total_source_files and scan.total_source_files > 0 %}
+                                        <span class="status-badge status-supported" style="font-size: 0.6rem; padding: 2px 6px;">{{ scan.total_source_files }} src</span>
+                                    {% elif scan.python_files_count and scan.python_files_count > 0 %}
+                                        <span class="status-badge status-supported" style="font-size: 0.6rem; padding: 2px 6px;">{{ scan.python_files_count }} py</span>
+                                    {% endif %}
+                                    {% if scan.markdown_files_count and scan.markdown_files_count > 0 %}
+                                        <span class="status-badge" style="font-size: 0.6rem; padding: 2px 6px; background: var(--lang-markdown-soft); color: var(--lang-markdown); border-color: rgba(8, 63, 161, 0.3);">{{ scan.markdown_files_count }} md</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>{{ scan.total_source_files or scan.python_files_count }} src / {{ scan.markdown_files_count }} md</td>
+                            <td>{{ scan.total_issues }}</td>
+                            <td>
+                                {% if scan.high_severity > 0 %}
+                                    {{ severity_badge("High") }}
+                                {% elif scan.medium_severity > 0 %}
+                                    {{ severity_badge("Medium") }}
+                                {% else %}
+                                    {{ severity_badge("Low") }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-group">
+                                    <a href="{{ url_for('report.reports', scan_id=scan.id) }}" class="btn btn-secondary btn-sm">View Report</a>
+                                    <button type="button" class="btn btn-danger-outline btn-sm" data-delete-scan="{{ scan.id }}">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                    <h3>No scans recorded</h3>
+                                    <p>Upload a project ZIP from the New Scan page to run your first analysis.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

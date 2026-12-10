@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="view-panel">
+    <div class="dashboard-split">
+        <section class="panel" aria-labelledby="settings-analyzer-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="settings-analyzer-title" class="panel-title">Analyzer Configuration</h2>
+                    <p class="panel-subtitle">Current compatibility, upload, and scoring rules</p>
+                </div>
+            </div>
+            <ul class="checklist">
+                <li>
+                    <strong>Supported Languages &amp; Docs</strong>
+                    <span>Python source files (<code>.py</code> via AST) and Markdown documentation (<code>.md</code> via markdown-it-py).</span>
+                </li>
+                <li>
+                    <strong>Upload Limits</strong>
+                    <span>Maximum ZIP archive size: <code>{{ max_upload_mb }} MB</code> (50 MB uncompressed safety cap).</span>
+                </li>
+                <li>
+                    <strong>Ignored Directories</strong>
+                    <span>Automatically skips <code>__pycache__</code>, <code>.git</code>, <code>venv</code>, <code>.venv</code>, and <code>node_modules</code>.</span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="settings-storage-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="settings-storage-title" class="panel-title">Storage &amp; Database</h2>
+                    <p class="panel-subtitle">Active persistence paths for DriftTrace</p>
+                </div>
+            </div>
+            <ul class="checklist">
+                <li>
+                    <strong>SQLite Database</strong>
+                    <span><code>instance/drifttrace.db</code> (projects, scans, and detected issues)</span>
+                </li>
+                <li>
+                    <strong>Extracted Projects &amp; Uploads</strong>
+                    <span><code>storage/uploads/</code> and <code>storage/extracted_projects/</code></span>
+                </li>
+                <li>
+                    <strong>Generated Reports</strong>
+                    <span><code>storage/reports/</code> (exported PDF &amp; TXT scan reports)</span>
+                </li>
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% macro summary_card(title, value, meta, accent="blue", value_id="") %}
+<article class="summary-card accent-{{ accent }}">
+    <div class="summary-card-top">
+        <span class="summary-label">{{ title }}</span>
+    </div>
+    <div class="summary-value"{% if value_id %} id="{{ value_id }}"{% endif %}>{{ value }}</div>
+    <p class="summary-meta">{{ meta }}</p>
+</article>
+{% endmacro %}
+
+{% macro severity_badge(level) %}
+<span class="severity-badge severity-{{ level|lower }}">{{ level }}</span>
+{% endmacro %}
+
+{% macro language_badge(language) %}
+{% set lang_class = language|lower|replace('+', 'p')|replace('#', 'sharp') %}
+<span class="language-badge lang-{{ lang_class }}">{{ language }}</span>
+{% endmacro %}
+
+{% macro status_badge(status) %}
+{% set status_class = status|lower|replace(' ', '-') %}
+<span class="status-badge status-{{ status_class }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro upload_panel(prefix="dash") %}
+<section class="panel upload-panel" aria-labelledby="{{ prefix }}-upload-title">
+    <div class="panel-header">
+        <div>
+            <h2 id="{{ prefix }}-upload-title" class="panel-title">Upload Project</h2>
+            <p class="panel-subtitle">Select or drop a <code>.zip</code> archive containing source code and Markdown documentation.</p>
+        </div>
+        <span class="badge-outline">.ZIP Archive</span>
+    </div>
+
+    <div class="dropzone" data-dropzone="{{ prefix }}" tabindex="0" role="button" aria-label="Select a project ZIP file">
+        <input type="file" class="file-input" data-file-input="{{ prefix }}" accept=".zip,application/zip" hidden />
+        <div class="dropzone-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+        </div>
+        <p class="dropzone-primary">Drag &amp; drop your project ZIP here, or <span class="link-text">browse files</span></p>
+        <p class="dropzone-secondary">Max size: 10 MB &bull; Ignores <code>__pycache__</code>, <code>.git</code>, <code>venv</code>, <code>node_modules</code></p>
+    </div>
+
+    <div class="upload-file-info" data-file-info="{{ prefix }}" hidden>
+        <div class="file-meta">
+            <span class="file-name" data-file-name="{{ prefix }}"></span>
+            <span class="file-size" data-file-size="{{ prefix }}"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-clear-file="{{ prefix }}">Clear</button>
+    </div>
+
+    <div class="upload-actions">
+        <p class="upload-notice" data-upload-notice="{{ prefix }}">
+            Select a <code>.zip</code> archive to inspect compatibility before starting analysis.
+        </p>
+        <button type="button" class="btn btn-primary" data-analyze-btn="{{ prefix }}" disabled>
+            Inspect Project
+        </button>
+    </div>
+
+    <div class="upload-result" data-upload-result="{{ prefix }}" hidden>
+        <div class="compat-header">
+            <div class="compat-title-group">
+                <h3>Project Compatibility Check</h3>
+                <p class="compat-subtitle">Review detected files and supported languages before starting the analysis.</p>
+            </div>
+            <span class="status-badge status-supported">Compatibility Check Complete</span>
+        </div>
+
+        <strong class="result-project-name" data-result-project="{{ prefix }}"></strong>
+
+        <!-- Supported Languages Section -->
+        <h4 style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-3);">Supported Languages</h4>
+        <div class="language-grid" data-language-stats="{{ prefix }}"></div>
+
+        <!-- File Statistics -->
+        <h4 style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-3);">File Statistics</h4>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value" data-result-src="{{ prefix }}">0</span>
+                <span class="stat-label">Total Source Files</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" data-result-md="{{ prefix }}">0</span>
+                <span class="stat-label">Documentation Files</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" data-result-unsupported="{{ prefix }}">0</span>
+                <span class="stat-label">Unsupported Files</span>
+            </div>
+        </div>
+
+        <div class="upload-warning" data-result-warning="{{ prefix }}" hidden></div>
+
+        <div class="panel-footer">
+            <button type="button" class="btn btn-primary" data-start-scan-btn="{{ prefix }}">
+                Start Analysis
+            </button>
+            <a class="btn btn-secondary" data-result-view-report="{{ prefix }}" href="#" hidden>
+                View Report
+            </a>
+        </div>
+    </div>
+</section>
+{% endmacro %}

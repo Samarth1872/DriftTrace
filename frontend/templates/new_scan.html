@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import upload_panel %}
+
+{% block content %}
+<div class="view-panel">
+    <div class="dashboard-split">
+        {{ upload_panel("scan") }}
+
+        <section class="panel" aria-labelledby="scan-rules-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="scan-rules-title" class="panel-title">Active Consistency Checks</h2>
+                    <p class="panel-subtitle">Executed automatically via AST & Markdown parsing</p>
+                </div>
+            </div>
+            <ul class="checklist">
+                <li>
+                    <strong>Undocumented &amp; Missing Functions</strong>
+                    <span>Detects public functions missing from docs and documented functions absent from code.</span>
+                </li>
+                <li>
+                    <strong>Outdated Function Names</strong>
+                    <span>Flags close-match renames using similarity checks without guessing on ambiguous matches.</span>
+                </li>
+                <li>
+                    <strong>Parameter &amp; Return Consistency</strong>
+                    <span>Compares AST parameters and return statements against Markdown signatures, lists, and Returns lines.</span>
+                </li>
+                <li>
+                    <strong>Outdated Code Examples</strong>
+                    <span>Validates code blocks against unambiguous top-level function signatures.</span>
+                </li>
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,19 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local SQLite database and runtime storage
+instance/*.db
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/extracted_projects/*
+!storage/extracted_projects/.gitkeep
+storage/reports/*
+!storage/reports/.gitkeep
+
+# Environment variables
+.env
